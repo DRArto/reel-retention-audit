@@ -7,4 +7,10 @@ class T(unittest.TestCase):
         self.assertGreater(audit(open(root/"good-script.txt").read())[0],audit(open(root/"weak-script.txt").read())[0])
     def test_score_bounds(self):
         s,_=audit("hello"); self.assertTrue(0<=s<=100)
+    def test_slower_wps_estimates_longer(self):
+        text=" ".join(["word"]*50)
+        _,fast=audit(text,30,2.5); _,slow=audit(text,30,2.0)
+        self.assertIn("~20s",fast[1]); self.assertIn("~25s",slow[1])
+    def test_invalid_wps_rejected(self):
+        with self.assertRaises(ValueError): audit("hello",30,0)
 if __name__=="__main__": unittest.main()

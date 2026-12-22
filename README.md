@@ -8,7 +8,13 @@ Most scripts fail for boring, fixable reasons: slow hook, sentences too long to 
 ```bash
 python3 retention_audit.py examples/good-script.txt --duration 30
 python3 retention_audit.py --text "Today we will learn about history. It is very old."
+# Slower narration (Hindi / dramatic voiceover) and machine-readable output:
+python3 retention_audit.py examples/good-script.txt --duration 30 --wps 2.0 --json
 ```
+
+`--wps` sets your narration pace in words per second (default 2.5), so the
+pacing check matches how you actually speak. `--json` prints the score and
+notes as JSON, for chaining into other creator scripts.
 
 ## Checks (100 points)
 - Hook in the first line: question, number, contrast or curiosity word.
