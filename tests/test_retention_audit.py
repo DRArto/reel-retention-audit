@@ -13,4 +13,22 @@ class T(unittest.TestCase):
         self.assertIn("~20s",fast[1]); self.assertIn("~25s",slow[1])
     def test_invalid_wps_rejected(self):
         with self.assertRaises(ValueError): audit("hello",30,0)
+
+    def test_hindi_example_beats_weak_script(self):
+        root = pathlib.Path(__file__).parents[1] / "examples"
+        script = (root / "hindi-script.txt").read_text(encoding="utf-8")
+        weak = "आज हम कागज़ के बारे में बात करेंगे।"
+        score, notes = audit(script, duration=30, wps=2)
+        self.assertGreater(score, audit(weak, duration=30, wps=2)[0])
+        self.assertIn("Hook: strong opening signal", notes)
+        self.assertIn("Curiosity: gaps/twists present", notes)
+
+    def test_hindi_signals_with_punctuation(self):
+        baseline = audit("कागज़ का पुल।")[0]
+        self.assertEqual(audit("कभी सोचा।")[0], baseline + 25)
+        self.assertEqual(audit("कागज़ का पुल।\nक्यों।लेकिन, आगे देखिए।")[0], baseline + 15)
+
+    def test_hindi_signals_are_whole_words(self):
+        self.assertEqual(audit("सच्चाई जानिए क्योंकि कहानी लंबी है।")[0], audit("एक कहानी।")[0])
+
 if __name__=="__main__": unittest.main()

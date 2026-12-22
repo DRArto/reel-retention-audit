@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
 import argparse,json,re
+
+HINDI_SIGNALS = {"लेकिन", "क्यों", "सच", "कभी"}
+
+
+def count_hindi_signals(text):
+    # Keep Devanagari marks and joiners with the word, but split at danda (U+0964).
+    words = re.findall(r"[\w\u0900-\u0963\u200c\u200d]+", text)
+    return sum(word in HINDI_SIGNALS for word in words)
+
+
 def audit(text,duration=30,wps=2.5):
     if wps<=0: raise ValueError("wps must be greater than 0")
     lines=[l.strip() for l in text.strip().splitlines() if l.strip()] or [text.strip()]
     words=text.split(); score=0; notes=[]
     first=lines[0].lower()
-    if "?" in lines[0] or re.search(r"\d",lines[0]) or any(w in first for w in ["but","nobody","myth","stop","never","you"]): score+=25; notes.append("Hook: strong opening signal")
+    if ("?" in lines[0] or re.search(r"\d", lines[0])
+            or any(w in first for w in ["but","nobody","myth","stop","never","you"])
+            or count_hindi_signals(first)):
+        score+=25; notes.append("Hook: strong opening signal")
     else: notes.append("Hook: add a question, number or contrast to line 1")
     est=len(words)/wps
     if est<=duration*1.1: score+=20; notes.append(f"Pacing: ~{est:.0f}s estimated at {wps:g} words/sec, fits {duration}s")
@@ -15,6 +28,7 @@ def audit(text,duration=30,wps=2.5):
     else: notes.append(f"Sentences: {len(long_lines)} line(s) over 16 words — split them")
     import re as _re
     gaps=len(_re.findall(r"\b(but|so|then|nobody|twist|until)\b",text.lower()))
+    gaps+=count_hindi_signals(text)
     if gaps>=2: score+=15; notes.append("Curiosity: gaps/twists present")
     else: notes.append("Curiosity: add a 'but / so / then' turn in the middle")
     if re.search(r"\d",text): score+=10; notes.append("Detail: concrete number present")
