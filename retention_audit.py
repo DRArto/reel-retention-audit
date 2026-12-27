@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-import argparse,json,re
+import argparse,json,pathlib,re,sys
 def audit(text,duration=30,wps=2.5):
     if wps<=0: raise ValueError("wps must be greater than 0")
+    if duration<=0: raise ValueError("duration must be greater than 0")
+    if not text.strip(): raise ValueError("script is empty")
     lines=[l.strip() for l in text.strip().splitlines() if l.strip()] or [text.strip()]
     words=text.split(); score=0; notes=[]
     first=lines[0].lower()
@@ -23,16 +25,45 @@ def audit(text,duration=30,wps=2.5):
     if "comment" in ending or "?" in ending: score+=15; notes.append("Ending: comment prompt inside the video")
     else: notes.append("Ending: put the comment question in the last 2 seconds, not only the caption")
     return score,notes
+def audit_path(path,duration=30,wps=2.5):
+    """Audit one .txt file, or every .txt file in a folder (sorted by name)."""
+    path=pathlib.Path(path)
+    if path.is_dir():
+        files=sorted(path.glob("*.txt"))
+        if not files: raise ValueError(f"no .txt scripts found in {path}")
+    else:
+        files=[path]
+    results=[]
+    for f in files:
+        score,notes=audit(f.read_text(encoding="utf-8"),duration,wps)
+        results.append({"file":str(f),"score":score,"max_score":100,"notes":notes})
+    return results
 def main():
     p=argparse.ArgumentParser(description="Score a short-video script before recording.")
     p.add_argument("file",nargs="?"); p.add_argument("--text"); p.add_argument("--duration",type=int,default=30)
     p.add_argument("--wps",type=float,default=2.5,help="narration pace in words per second (try 2.0 for Hindi/dramatic voiceover)")
     p.add_argument("--json",action="store_true",help="print score and notes as JSON for scripts and pipelines")
+    p.add_argument("--min-score",type=int,default=None,help="exit 1 if any audited script scores below this (0-100), for pre-post checks")
     a=p.parse_args()
-    if not a.text and not a.file: p.error("give a script file or --text")
+    if not a.text and not a.file: p.error("give a script file, a folder of .txt scripts, or --text")
     if a.wps<=0: p.error("--wps must be greater than 0")
-    text=a.text or open(a.file).read(); s,notes=audit(text,a.duration,a.wps)
-    if a.json: print(json.dumps({"score":s,"max_score":100,"duration":a.duration,"wps":a.wps,"notes":notes},indent=2))
+    if a.duration<=0: p.error("--duration must be greater than 0")
+    if a.min_score is not None and not 0<=a.min_score<=100: p.error("--min-score must be between 0 and 100")
+    try:
+        if a.text:
+            s,notes=audit(a.text,a.duration,a.wps)
+            results=[{"file":None,"score":s,"max_score":100,"notes":notes}]
+        else:
+            results=audit_path(a.file,a.duration,a.wps)
+    except (OSError,ValueError) as e:
+        p.error(str(e))
+    if a.json:
+        payload=results[0] if len(results)==1 else results
+        if isinstance(payload,dict): payload={**payload,"duration":a.duration,"wps":a.wps}
+        print(json.dumps(payload,indent=2))
     else:
-        print(f"Retention score: {s}/100"); [print("-",n) for n in notes]
+        for r in results:
+            label=f"{r['file']}: " if r["file"] and len(results)>1 else ""
+            print(f"{label}Retention score: {r['score']}/100"); [print("-",n) for n in r["notes"]]
+    if a.min_score is not None and any(r["score"]<a.min_score for r in results): sys.exit(1)
 if __name__=="__main__": main()
