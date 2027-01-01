@@ -1,6 +1,6 @@
 import unittest,sys,pathlib
 sys.path.insert(0,str(pathlib.Path(__file__).parents[1]))
-from retention_audit import audit,audit_path
+from retention_audit import audit,audit_path,count_hindi_signals
 class T(unittest.TestCase):
     def test_good_beats_weak(self):
         root=pathlib.Path(__file__).parents[1]/"examples"
@@ -40,5 +40,9 @@ class T(unittest.TestCase):
 
     def test_hindi_signals_are_whole_words(self):
         self.assertEqual(audit("सच्चाई जानिए क्योंकि कहानी लंबी है।")[0], audit("एक कहानी।")[0])
+
+    def test_extended_hindi_signals(self):
+        self.assertEqual(count_hindi_signals("रुको, सोचो — असली सच हमेशा झूठ से बड़ा होता है।"), 6)
+        self.assertEqual(count_hindi_signals("रुकावट सोचनीय है।"), 0)
 
 if __name__=="__main__": unittest.main()
