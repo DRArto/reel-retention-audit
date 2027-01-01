@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import argparse,json,pathlib,re,sys
 
-HINDI_SIGNALS = {"लेकिन", "क्यों", "सच", "कभी"}
+HINDI_SIGNALS = {"लेकिन", "क्यों", "सच", "कभी", "रुको", "सोचो", "असली", "झूठ", "हमेशा"}  # extended from Eljees Hindi signals (PR #2)
 
 
 def count_hindi_signals(text):
